@@ -6,13 +6,13 @@ import { Link } from 'react-router-dom';
 import { useEffect } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useAsyncData } from '../hooks/useAsyncData.js';
-import { itemsApi, claimsApi, matchesApi, notificationsApi, healthApi } from '../api/endpoints.js';
+import { itemsApi, claimsApi, matchesApi, notificationsApi } from '../api/endpoints.js';
 import { Loading, ErrorMessage, EmptyState } from '../components/Feedback.jsx';
 import {
   ItemStatusBadge,
   ReportTypeBadge,
   ClaimStatusBadge,
-  formatDateTime,
+  formatShortDate,
   formatDistance,
 } from '../components/Badges.jsx';
 
@@ -30,36 +30,73 @@ export function DashboardPage() {
   const claimsQuery = useAsyncData(() => claimsApi.mine({ limit: 5 }), []);
   const matchesQuery = useAsyncData(() => matchesApi.list({ status: 'suggested', limit: 5 }), []);
   const notificationsQuery = useAsyncData(() => notificationsApi.list({ limit: 5 }), []);
-  const healthQuery = useAsyncData(() => healthApi.check(), []);
+
+  const myItems = itemsQuery.data ?? [];
+  const myClaims = claimsQuery.data ?? [];
+  const myMatches = matchesQuery.data ?? [];
+  const myNotifications = notificationsQuery.data ?? [];
+  const latestItemTitle = myItems[0]?.title;
 
   return (
     <div className="page">
-      <header className="page__header">
-        <h1>Welcome, {user?.fullName}</h1>
-        <p>Your reports, claims and candidate matches in one place.</p>
+      <header className="dashboard-header">
+        <div className="dashboard-header__copy">
+          <h1>Welcome, {user?.fullName}</h1>
+          <p>Your reports, claims, and candidate matches in one place.</p>
+        </div>
+
+        <div className="dashboard-header__actions">
+          <Link className="button button--lost-outline" to="/report/lost">
+            + Report lost
+          </Link>
+          <Link className="button button--found-priority" to="/report/found">
+            + Report found
+          </Link>
+          {isAdmin ? (
+            <Link className="button button--secondary" to="/admin">
+              Admin console
+            </Link>
+          ) : null}
+        </div>
       </header>
 
-      <div className="stat-grid">
-        <div className="card stat">
-          <span className="stat__label">My reports</span>
-          <span className="stat__value">{user?.stats?.itemCount ?? 0}</span>
+      <section className="kpi-strip" aria-label="Account summary metrics">
+        <div className="kpi-cell">
+          <span className="kpi-cell__label">My reports:</span>
+          <div className="kpi-cell__value-row">
+            <span className="kpi-cell__value">{user?.stats?.itemCount ?? 0}</span>
+            {latestItemTitle ? (
+              <span className="kpi-cell__tag" title={latestItemTitle}>
+                {latestItemTitle}
+              </span>
+            ) : null}
+          </div>
         </div>
-        <div className="card stat">
-          <span className="stat__label">My claims</span>
-          <span className="stat__value">{user?.stats?.claimCount ?? 0}</span>
-        </div>
-        <div className="card stat">
-          <span className="stat__label">Unread notifications</span>
-          <span className="stat__value">{user?.stats?.unreadNotificationCount ?? 0}</span>
-        </div>
-        <div className="card stat">
-          <span className="stat__label">Suggested matches</span>
-          <span className="stat__value">{matchesQuery.meta?.total ?? (matchesQuery.data?.length ?? 0)}</span>
-        </div>
-      </div>
 
-      <div className="dashboard-grid">
-        <section className="card">
+        <div className="kpi-cell">
+          <span className="kpi-cell__label">Active claims:</span>
+          <div className="kpi-cell__value-row">
+            <span className="kpi-cell__value">{user?.stats?.claimCount ?? 0}</span>
+          </div>
+        </div>
+
+        <div className="kpi-cell">
+          <span className="kpi-cell__label">Unread notifications:</span>
+          <div className="kpi-cell__value-row">
+            <span className="kpi-cell__value">{user?.stats?.unreadNotificationCount ?? 0}</span>
+          </div>
+        </div>
+
+        <div className="kpi-cell">
+          <span className="kpi-cell__label">Suggested matches:</span>
+          <div className="kpi-cell__value-row">
+            <span className="kpi-cell__value">{matchesQuery.meta?.total ?? myMatches.length}</span>
+          </div>
+        </div>
+      </section>
+
+      <div className="dashboard-cards-3">
+        <section className="card dashboard-card">
           <header className="card__header">
             <h2>My reports</h2>
             <Link className="button button--secondary button--small" to="/my-items">
@@ -68,37 +105,43 @@ export function DashboardPage() {
           </header>
           {itemsQuery.loading ? <Loading /> : null}
           <ErrorMessage error={itemsQuery.error} onRetry={itemsQuery.reload} />
-          {!itemsQuery.loading && (itemsQuery.data ?? []).length === 0 ? (
+          {!itemsQuery.loading && myItems.length === 0 ? (
             <EmptyState
-              title="You have not reported anything yet"
-              description="Report a lost item or one you have found to see candidate matches."
+              title="No reports yet"
+              description="Report a lost item or one you found to start matching."
               action={
-                <div className="button-row">
-                  <Link className="button" to="/report/lost">
-                    Report a lost item
+                <div className="button-row button-row--tight">
+                  <Link className="button button--secondary button--small" to="/report/lost">
+                    Report lost
                   </Link>
-                  <Link className="button button--secondary" to="/report/found">
-                    Report a found item
+                  <Link className="button button--small" to="/report/found">
+                    Report found
                   </Link>
                 </div>
               }
             />
           ) : null}
-          <ul className="mini-list">
-            {(itemsQuery.data ?? []).map((item) => (
-              <li key={item.itemId}>
-                <Link to={`/items/${item.itemId}`}>{item.title}</Link>
-                <span className="mini-list__meta">
-                  <ReportTypeBadge reportType={item.reportType} />
-                  <ItemStatusBadge status={item.status} />
-                  <span>{formatDateTime(item.eventTime)}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+          {myItems.length > 0 ? (
+            <ul className="mini-list">
+              {myItems.map((item) => (
+                <li key={item.itemId} className="report-row">
+                  <Link className="report-row__title" to={`/items/${item.itemId}`}>
+                    {item.title}
+                  </Link>
+                  <div className="report-row__bottom">
+                    <span className="report-row__badges">
+                      <ReportTypeBadge reportType={item.reportType} />
+                      <ItemStatusBadge status={item.status} />
+                    </span>
+                    <span className="report-row__date">{formatShortDate(item.eventTime)}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </section>
 
-        <section className="card">
+        <section className="card dashboard-card">
           <header className="card__header">
             <h2>Best candidate matches</h2>
             <Link className="button button--secondary button--small" to="/matches">
@@ -107,28 +150,35 @@ export function DashboardPage() {
           </header>
           {matchesQuery.loading ? <Loading /> : null}
           <ErrorMessage error={matchesQuery.error} onRetry={matchesQuery.reload} />
-          {!matchesQuery.loading && (matchesQuery.data ?? []).length === 0 ? (
+          {!matchesQuery.loading && myMatches.length === 0 ? (
             <EmptyState
               title="No candidate matches yet"
-              description="Matches appear when a report of the opposite type is similar in category, wording, time and place."
+              description="Matches appear when a report of the opposite type fits in category, wording, time, and place."
+              action={
+                <Link className="button button--secondary button--small" to="/matches">
+                  View all
+                </Link>
+              }
             />
           ) : null}
-          <ul className="mini-list">
-            {(matchesQuery.data ?? []).map((match) => (
-              <li key={match.matchId}>
-                <Link to={`/items/${match.foundItem.isMine ? match.lostItem.itemId : match.foundItem.itemId}`}>
-                  {match.foundItem.isMine ? match.lostItem.title : match.foundItem.title}
-                </Link>
-                <span className="mini-list__meta">
-                  <strong>{match.overallScore}%</strong>
-                  {formatDistance(match.distanceMeters) ? <span>{formatDistance(match.distanceMeters)}</span> : null}
-                </span>
-              </li>
-            ))}
-          </ul>
+          {myMatches.length > 0 ? (
+            <ul className="mini-list">
+              {myMatches.map((match) => (
+                <li key={match.matchId}>
+                  <Link to={`/items/${match.foundItem.isMine ? match.lostItem.itemId : match.foundItem.itemId}`}>
+                    {match.foundItem.isMine ? match.lostItem.title : match.foundItem.title}
+                  </Link>
+                  <span className="mini-list__meta">
+                    <strong>{match.overallScore}%</strong>
+                    {formatDistance(match.distanceMeters) ? <span>{formatDistance(match.distanceMeters)}</span> : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </section>
 
-        <section className="card">
+        <section className="card dashboard-card">
           <header className="card__header">
             <h2>My claims</h2>
             <Link className="button button--secondary button--small" to="/claims">
@@ -137,83 +187,78 @@ export function DashboardPage() {
           </header>
           {claimsQuery.loading ? <Loading /> : null}
           <ErrorMessage error={claimsQuery.error} onRetry={claimsQuery.reload} />
-          {!claimsQuery.loading && (claimsQuery.data ?? []).length === 0 ? (
-            <EmptyState title="No claims yet" description="When you claim a found item it appears here." />
+          {!claimsQuery.loading && myClaims.length === 0 ? (
+            <EmptyState
+              title="No claims yet"
+              description="When you claim a found item, its verification status appears here."
+              action={
+                <Link className="button button--secondary button--small" to="/items">
+                  Browse reports
+                </Link>
+              }
+            />
           ) : null}
-          <ul className="mini-list">
-            {(claimsQuery.data ?? []).map((claim) => (
-              <li key={claim.claimId}>
-                <Link to={`/items/${claim.item.itemId}`}>{claim.item.title}</Link>
-                <span className="mini-list__meta">
-                  <ClaimStatusBadge status={claim.status} />
-                  <span>{formatDateTime(claim.createdAt)}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="card">
-          <header className="card__header">
-            <h2>Notifications</h2>
-            <Link className="button button--secondary button--small" to="/notifications">
-              View all
-            </Link>
-          </header>
-          {notificationsQuery.loading ? <Loading /> : null}
-          <ErrorMessage error={notificationsQuery.error} onRetry={notificationsQuery.reload} />
-          {!notificationsQuery.loading && (notificationsQuery.data ?? []).length === 0 ? (
-            <EmptyState title="Nothing new" description="Updates about your reports and claims will appear here." />
+          {myClaims.length > 0 ? (
+            <ul className="mini-list">
+              {myClaims.map((claim) => (
+                <li key={claim.claimId}>
+                  <Link to={`/items/${claim.item.itemId}`}>{claim.item.title}</Link>
+                  <span className="mini-list__meta">
+                    <ClaimStatusBadge status={claim.status} />
+                    <span>{formatShortDate(claim.createdAt)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
           ) : null}
-          <ul className="mini-list">
-            {(notificationsQuery.data ?? []).map((notification) => (
-              <li key={notification.notificationId}>
-                <strong>{notification.title}</strong>
-                <span className="mini-list__meta">
-                  <span>{formatDateTime(notification.createdAt)}</span>
-                  {notification.isRead ? null : <span className="badge badge--matched">Unread</span>}
-                </span>
-              </li>
-            ))}
-          </ul>
         </section>
       </div>
 
-      <section className="card">
-        <h2>System status</h2>
-        {healthQuery.loading ? <Loading /> : null}
-        <ErrorMessage error={healthQuery.error} />
-        {healthQuery.data ? (
-          <dl className="item-detail__facts">
-            <div>
-              <dt>API</dt>
-              <dd>{healthQuery.data.status}</dd>
-            </div>
-            <div>
-              <dt>Environment</dt>
-              <dd>{healthQuery.data.environment}</dd>
-            </div>
-            <div>
-              <dt>Database</dt>
-              <dd>
-                {healthQuery.data.checks?.database?.status ?? 'unknown'}
-                {healthQuery.data.checks?.database?.postgisVersion
-                  ? ` (PostGIS ${healthQuery.data.checks.database.postgisVersion})`
-                  : ''}
-              </dd>
-            </div>
-            <div>
-              <dt>AI similarity</dt>
-              <dd>{healthQuery.data.ai?.enabled ? healthQuery.data.ai.model : 'disabled'}</dd>
-            </div>
-          </dl>
+      <section className="notif-section">
+        <header className="card__header">
+          <h2>Notifications</h2>
+          <Link className="button button--secondary button--small" to="/notifications">
+            View all
+          </Link>
+        </header>
+        {notificationsQuery.loading ? <Loading /> : null}
+        <ErrorMessage error={notificationsQuery.error} onRetry={notificationsQuery.reload} />
+        {!notificationsQuery.loading && myNotifications.length === 0 ? (
+          <EmptyState title="Nothing new" description="Updates about your reports and claims will appear here." />
         ) : null}
-        {isAdmin ? (
-          <p>
-            <Link className="button button--secondary" to="/admin">
-              Open the administrator dashboard
-            </Link>
-          </p>
+        {myNotifications.length > 0 ? (
+          <ul className="notif-timeline">
+            {myNotifications.map((notification) => {
+              const dateLabel = formatShortDate(notification.createdAt);
+              const readLabel = notification.isRead ? 'Read' : 'Unread';
+              return (
+                <li key={notification.notificationId} className="notif-timeline__item">
+                  <span
+                    className={
+                      notification.isRead
+                        ? 'notif-timeline__dot'
+                        : 'notif-timeline__dot notif-timeline__dot--unread'
+                    }
+                    aria-hidden="true"
+                  />
+                  <div className="notif-timeline__body">
+                    <span className="notif-timeline__title">{notification.title}</span>
+                    <span className="notif-timeline__sub">
+                      {dateLabel} · {readLabel}
+                    </span>
+                  </div>
+                  <div className="notif-timeline__right">
+                    <span className="notif-timeline__date">{dateLabel}</span>
+                    {notification.isRead ? (
+                      <span className="badge badge--closed">Read</span>
+                    ) : (
+                      <span className="badge badge--matched">Unread</span>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         ) : null}
       </section>
     </div>

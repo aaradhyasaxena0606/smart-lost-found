@@ -54,6 +54,18 @@ export const MATCH_STATUS_OPTIONS = Object.entries(MATCH_STATUS).map(([value, en
   label: entry.label,
 }));
 
+/** Formats an ISO date cleanly for compact list rows (e.g. "Nov 26, 2026"). */
+export function formatShortDate(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: '2-digit',
+  });
+}
+
 /** Formats an ISO timestamp for display, falling back to a dash. */
 export function formatDateTime(value) {
   if (!value) return '—';

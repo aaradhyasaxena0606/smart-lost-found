@@ -8,6 +8,7 @@
  */
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Navbar from './components/Navbar.jsx';
+import Footer from './components/Footer.jsx';
 import { ProtectedRoute, AdminRoute } from './components/RouteGuards.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
@@ -119,12 +120,7 @@ export function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
-      <footer className="footer">
-        <p>
-          Smart Lost &amp; Found — an academic DBMS project. Candidate match scores are advisory and do not prove
-          ownership.
-        </p>
-      </footer>
+      <Footer />
     </>
   );
 }
