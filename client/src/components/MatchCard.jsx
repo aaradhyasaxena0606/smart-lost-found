@@ -57,6 +57,17 @@ function MatchSide({ item }) {
   );
 }
 
+function formatReason(reason) {
+  if (reason.code === 'ai_disabled') {
+    return {
+      ...reason,
+      label: 'Text similarity analysis',
+      detail: 'Title and description wording were compared to identify potentially matching reports.',
+    };
+  }
+  return reason;
+}
+
 export function MatchCard({ match, onDismiss, busy }) {
   // Rendered inline rather than via formatDistance(), which appends "away".
   const distance =
@@ -65,7 +76,7 @@ export function MatchCard({ match, onDismiss, busy }) {
       : match.distanceMeters < 1000
         ? `${Math.round(match.distanceMeters)} m`
         : `${(match.distanceMeters / 1000).toFixed(2)} km`;
-  const reasons = Array.isArray(match.reasons) ? match.reasons : [];
+  const reasons = Array.isArray(match.reasons) ? match.reasons.map(formatReason) : [];
 
   return (
     <li className="match-card">
