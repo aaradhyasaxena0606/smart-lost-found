@@ -57,38 +57,6 @@ function MatchSide({ item }) {
   );
 }
 
-/**
- * Demo-only client-side preview used to visualise the AI similarity slot while
- * the real AI provider is disabled. It never calls the backend, is never stored,
- * and never affects the actual match score.
- */
-function buildSimulatedAiSample(lostItem, foundItem) {
-  const tokenise = (item) =>
-    new Set(
-      [item?.title, item?.category?.name, item?.colour, item?.brand]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase()
-        .replace(/[^a-z0-9\s]/g, ' ')
-        .split(/\s+/)
-        .filter((word) => word.length > 1)
-    );
-
-  const lostTokens = tokenise(lostItem);
-  const foundTokens = tokenise(foundItem);
-  const shared = [...lostTokens].filter((word) => foundTokens.has(word));
-  const unionSize = new Set([...lostTokens, ...foundTokens]).size;
-  const score = unionSize === 0 ? 50 : Math.round((shared.length / unionSize) * 100);
-
-  return {
-    score,
-    summary:
-      shared.length > 0
-        ? `Sample shared terms: ${shared.slice(0, 4).join(', ')}`
-        : 'Sample fallback value (no shared public keywords detected).',
-  };
-}
-
 export function MatchCard({ match, onDismiss, busy }) {
   // Rendered inline rather than via formatDistance(), which appends "away".
   const distance =
@@ -98,7 +66,6 @@ export function MatchCard({ match, onDismiss, busy }) {
         ? `${Math.round(match.distanceMeters)} m`
         : `${(match.distanceMeters / 1000).toFixed(2)} km`;
   const reasons = Array.isArray(match.reasons) ? match.reasons : [];
-  const simulatedAi = buildSimulatedAiSample(match.lostItem, match.foundItem);
 
   return (
     <li className="match-card">
@@ -136,18 +103,6 @@ export function MatchCard({ match, onDismiss, busy }) {
             </li>
           ))}
         </ul>
-
-        <div className="match-ai-demo" aria-label="Simulated AI similarity test result (demo)">
-          <div className="match-ai-demo__header">
-            <span className="match-ai-demo__badge">Demo / Simulated</span>
-            <span className="match-ai-demo__title">AI Similarity Test Indicator</span>
-          </div>
-          <ScoreBar label="Simulated sample score (not real AI)" value={simulatedAi.score} />
-          <p className="match-ai-demo__note">
-            {simulatedAi.summary} This is a sample client-side test indicator only — no live AI model was called and
-            it does not affect the real candidate score above.
-          </p>
-        </div>
       </details>
 
       <div className="match-card__actions">
