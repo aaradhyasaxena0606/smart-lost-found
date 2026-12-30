@@ -1764,6 +1764,42 @@ code {
   font-size: 0.84rem;
   color: var(--colour-muted);
 }
+.match-ai-demo {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px dashed var(--colour-border);
+  border-radius: var(--radius-sm);
+  background: var(--colour-surface-muted);
+}
+.match-ai-demo__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-2);
+}
+.match-ai-demo__badge {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  border: 1px dashed var(--colour-border);
+  background: var(--colour-surface);
+  color: var(--colour-muted);
+}
+.match-ai-demo__title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--colour-text);
+}
+.match-ai-demo__note {
+  margin: var(--space-1) 0 0;
+  font-size: 0.78rem;
+  color: var(--colour-muted);
+}
 .match-card__actions {
   display: flex;
   gap: var(--space-2);
