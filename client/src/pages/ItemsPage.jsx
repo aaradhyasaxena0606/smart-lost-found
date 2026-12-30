@@ -4,7 +4,7 @@
  * Filters are mirrored into the URL query string, so a search can be bookmarked,
  * shared and reloaded, and the browser Back button behaves as users expect.
  */
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { itemsApi } from '../api/endpoints.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
@@ -44,9 +44,24 @@ export function ItemsPage() {
 
   const categoriesQuery = useAsyncData(() => itemsApi.categories(), []);
 
+  // Debounce search requests so typing in text/coordinate filters does not send
+  // one request per keystroke through edge rate limiting.
+  const searchKey = searchParams.toString();
+  const [debouncedFilters, setDebouncedFilters] = useState(filters);
+  const [debouncedKey, setDebouncedKey] = useState(searchKey);
+
+  useEffect(() => {
+    if (searchKey === debouncedKey) return undefined;
+    const timer = setTimeout(() => {
+      setDebouncedFilters(filters);
+      setDebouncedKey(searchKey);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [filters, searchKey, debouncedKey]);
+
   const reportsQuery = useAsyncData(
-    () => itemsApi.search({ limit: 9, ...filters }),
-    [searchParams.toString()]
+    () => itemsApi.search({ limit: 9, ...debouncedFilters }),
+    [debouncedKey]
   );
 
   const updateFilters = useCallback(

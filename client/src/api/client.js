@@ -85,7 +85,11 @@ async function request(path, { method = 'GET', body, signal, auth = true } = {})
     });
   } catch (error) {
     if (error.name === 'AbortError') throw error;
-    throw new ApiError(0, 'NETWORK_ERROR', 'Could not reach the server. Check that the API is running.');
+    throw new ApiError(
+      0,
+      'NETWORK_ERROR',
+      'Could not reach the server. The API may be waking up, offline, or temporarily blocked/rate-limited. Please wait a moment and try again.'
+    );
   }
 
   if (response.status === 204) return null;
@@ -102,10 +106,14 @@ async function request(path, { method = 'GET', body, signal, auth = true } = {})
 
   if (!response.ok) {
     const error = payload?.error ?? {};
+    const fallbackMessage =
+      response.status === 429
+        ? 'Too many requests. Please wait a moment and try again.'
+        : `The request failed with status ${response.status}.`;
     throw new ApiError(
       response.status,
-      error.code ?? 'UNKNOWN_ERROR',
-      error.message ?? `The request failed with status ${response.status}.`,
+      error.code ?? (response.status === 429 ? 'RATE_LIMITED' : 'UNKNOWN_ERROR'),
+      error.message ?? fallbackMessage,
       error.details
     );
   }

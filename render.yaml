@@ -46,6 +46,11 @@ services:
       - key: CLIENT_ORIGIN
         sync: false
 
+      # Render sits behind Cloudflare and a reverse proxy, so trust the first
+      # X-Forwarded-For hop for accurate per-client rate limiting.
+      - key: TRUST_PROXY
+        value: "true"
+
       # Deterministic matching only; no external AI calls.
       - key: AI_PROVIDER
         value: disabled
