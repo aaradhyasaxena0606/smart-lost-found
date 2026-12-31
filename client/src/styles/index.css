@@ -2040,3 +2040,78 @@ code {
   font-family: var(--font-mono);
   font-size: 0.95rem;
 }
+
+/* Location picker (report forms and item filters) ------------------------- */
+.location-picker__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.location-picker__toggle,
+.location-picker__clear {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--colour-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.location-picker__toggle:hover,
+.location-picker__clear:hover {
+  color: var(--colour-text);
+}
+.location-picker__clear {
+  color: var(--colour-danger);
+}
+.location-picker__clear:hover {
+  color: var(--colour-danger-dark);
+}
+.location-picker__status {
+  margin: 0.2rem 0 var(--space-2);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+.location-picker__status--success {
+  color: var(--colour-success-text);
+}
+.location-picker__status--error {
+  color: var(--colour-error-text);
+}
+.location-picker__status--info {
+  color: var(--colour-muted);
+}
+.location-picker__coords {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+.location-picker__spinner {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: location-picker-spin 0.7s linear infinite;
+}
+@keyframes location-picker-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.location-picker__manual {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--colour-border);
+}
+@media (prefers-reduced-motion: reduce) {
+  .location-picker__spinner {
+    animation: none;
+  }
+}

@@ -4,9 +4,18 @@
  * The filter values are owned by the page (and mirrored into the URL), so a
  * filtered view can be linked and reloaded.
  */
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Field } from './Feedback.jsx';
 import { ITEM_STATUS_OPTIONS } from './Badges.jsx';
+import {
+  getCurrentPosition,
+  formatCoordinate,
+  geolocationErrorMessage,
+} from '../utils/geolocation.js';
+
+const LOCATION_FILTER_KEYS = ['latitude', 'longitude', 'radiusMeters'];
+const DEFAULT_RADIUS_METERS = '1500';
 
 /**
  * @param {{
@@ -18,7 +27,56 @@ import { ITEM_STATUS_OPTIONS } from './Badges.jsx';
  * }} props
  */
 export function ItemFilters({ categories, value, onChange, onReset, busy = false }) {
-  const set = (key) => (event) => onChange({ [key]: event.target.value });
+  const [locating, setLocating] = useState(false);
+  const [locationMessage, setLocationMessage] = useState(null);
+  const locationRequest = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      locationRequest.current += 1;
+    };
+  }, []);
+
+  const clearLocationMessage = () => setLocationMessage(null);
+
+  const set = (key) => (event) => {
+    onChange({ [key]: event.target.value });
+    if (LOCATION_FILTER_KEYS.includes(key)) clearLocationMessage();
+  };
+
+  const handleReset = () => {
+    locationRequest.current += 1;
+    setLocating(false);
+    setLocationMessage(null);
+    onReset();
+  };
+
+  const handleUseCurrentLocation = () => {
+    const requestId = ++locationRequest.current;
+    setLocating(true);
+    setLocationMessage(null);
+    getCurrentPosition()
+      .then((coords) => {
+        if (locationRequest.current !== requestId) return;
+        setLocating(false);
+        const latitude = formatCoordinate(coords.latitude);
+        const longitude = formatCoordinate(coords.longitude);
+        const hadRadius = Boolean(value.radiusMeters);
+        const radiusMeters = hadRadius ? value.radiusMeters : DEFAULT_RADIUS_METERS;
+        onChange({ latitude, longitude, radiusMeters });
+        setLocationMessage({
+          type: 'success',
+          text: `Using your current location (${latitude}, ${longitude})${
+            hadRadius ? '' : ` · search radius set to ${DEFAULT_RADIUS_METERS} m`
+          }.`,
+        });
+      })
+      .catch((caught) => {
+        if (locationRequest.current !== requestId) return;
+        setLocating(false);
+        setLocationMessage({ type: 'error', text: geolocationErrorMessage(caught) });
+      });
+  };
 
   return (
     <form
@@ -87,7 +145,8 @@ export function ItemFilters({ categories, value, onChange, onReset, busy = false
       <fieldset className="filters__location">
         <legend>Location filter (optional)</legend>
         <p className="filters__hint">
-          Provide both coordinates to search within a radius. Coordinates are latitude and longitude in decimal degrees.
+          Search around your current location, or enter latitude and longitude manually. Both coordinates are needed to
+          search within a radius.
         </p>
         <div className="filters__row">
           <Field id="filter-latitude" label="Latitude">
@@ -99,7 +158,7 @@ export function ItemFilters({ categories, value, onChange, onReset, busy = false
               max="90"
               value={value.latitude ?? ''}
               onChange={set('latitude')}
-              placeholder="51.5007"
+              placeholder="e.g. 28.6139"
             />
           </Field>
           <Field id="filter-longitude" label="Longitude">
@@ -111,7 +170,7 @@ export function ItemFilters({ categories, value, onChange, onReset, busy = false
               max="180"
               value={value.longitude ?? ''}
               onChange={set('longitude')}
-              placeholder="-0.1246"
+              placeholder="e.g. 77.2090"
             />
           </Field>
           <Field id="filter-radius" label="Radius (metres)">
@@ -123,24 +182,44 @@ export function ItemFilters({ categories, value, onChange, onReset, busy = false
               step="1"
               value={value.radiusMeters ?? ''}
               onChange={set('radiusMeters')}
-              placeholder="1500"
+              placeholder={DEFAULT_RADIUS_METERS}
             />
           </Field>
         </div>
-        <button
-          type="button"
-          className="button button--secondary button--small"
-          onClick={() => {
-            // A quick way to search around the demo campus reference point.
-            onChange({ latitude: '51.5007', longitude: '-0.1246', radiusMeters: '1500' });
-          }}
-        >
-          Use the campus reference point
-        </button>
+        <div className="location-picker__actions">
+          <button
+            type="button"
+            className="button button--secondary button--small"
+            onClick={handleUseCurrentLocation}
+            disabled={locating || busy}
+          >
+            {locating ? (
+              <>
+                <span className="location-picker__spinner" aria-hidden="true" />
+                Detecting location…
+              </>
+            ) : (
+              'Use current location'
+            )}
+          </button>
+        </div>
+        {locating ? (
+          <p className="location-picker__status location-picker__status--info" role="status">
+            Detecting your current location…
+          </p>
+        ) : null}
+        {locationMessage ? (
+          <p
+            className={`location-picker__status location-picker__status--${locationMessage.type}`}
+            role={locationMessage.type === 'error' ? 'alert' : 'status'}
+          >
+            {locationMessage.text}
+          </p>
+        ) : null}
       </fieldset>
 
       <div className="filters__actions">
-        <button type="button" className="button button--secondary" onClick={onReset} disabled={busy}>
+        <button type="button" className="button button--secondary" onClick={handleReset} disabled={busy}>
           Clear filters
         </button>
         {busy ? <span className="filters__busy" role="status">Searching…</span> : null}
