@@ -109,27 +109,31 @@ export function LoginPage() {
           No account yet? <Link to="/register">Create one</Link>.
         </p>
 
-        <details className="demo-drawer">
-          <summary className="demo-drawer__summary">Quick Demo Logins</summary>
-          <div className="demo-drawer__body">
-            <p className="demo-drawer__hint">
-              Seeded accounts from <code>npm run db:seed</code> (password: <code>Password123</code>). Click to fill:
-            </p>
-            <div className="demo-pills">
-              {DEMO_ACCOUNTS.map((account) => (
-                <button
-                  key={account.email}
-                  type="button"
-                  className="demo-pill"
-                  onClick={() => applyDemoAccount(account.email)}
-                >
-                  <span>{account.email}</span>
-                  <span className="demo-pill__role">{account.role}</span>
-                </button>
-              ))}
+        {/* Development helper only: these accounts come from a local seed, so
+            they must not be advertised on the deployed site. */}
+        {import.meta.env.DEV ? (
+          <details className="demo-drawer">
+            <summary className="demo-drawer__summary">Quick Demo Logins</summary>
+            <div className="demo-drawer__body">
+              <p className="demo-drawer__hint">
+                Seeded accounts from <code>npm run db:seed</code> (password: <code>Password123</code>). Click to fill:
+              </p>
+              <div className="demo-pills">
+                {DEMO_ACCOUNTS.map((account) => (
+                  <button
+                    key={account.email}
+                    type="button"
+                    className="demo-pill"
+                    onClick={() => applyDemoAccount(account.email)}
+                  >
+                    <span>{account.email}</span>
+                    <span className="demo-pill__role">{account.role}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        </details>
+          </details>
+        ) : null}
       </form>
     </div>
   );
