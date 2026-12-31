@@ -28,6 +28,7 @@ export function DashboardPage() {
 
   const itemsQuery = useAsyncData(() => itemsApi.listMine({ limit: 5 }), []);
   const claimsQuery = useAsyncData(() => claimsApi.mine({ limit: 5 }), []);
+  const activeClaimsQuery = useAsyncData(() => claimsApi.mine({ status: 'pending', limit: 1 }), []);
   const matchesQuery = useAsyncData(() => matchesApi.list({ status: 'suggested', limit: 5 }), []);
   const notificationsQuery = useAsyncData(() => notificationsApi.list({ limit: 5 }), []);
 
@@ -36,6 +37,9 @@ export function DashboardPage() {
   const myMatches = matchesQuery.data ?? [];
   const myNotifications = notificationsQuery.data ?? [];
   const latestItemTitle = myItems[0]?.title;
+  const activeClaimCount = activeClaimsQuery.error
+    ? (user?.stats?.claimCount ?? 0)
+    : (activeClaimsQuery.meta?.total ?? user?.stats?.claimCount ?? 0);
 
   return (
     <div className="page">
@@ -76,7 +80,7 @@ export function DashboardPage() {
         <div className="kpi-cell">
           <span className="kpi-cell__label">Active claims:</span>
           <div className="kpi-cell__value-row">
-            <span className="kpi-cell__value">{user?.stats?.claimCount ?? 0}</span>
+            <span className="kpi-cell__value">{activeClaimCount}</span>
           </div>
         </div>
 

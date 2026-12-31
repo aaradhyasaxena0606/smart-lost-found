@@ -74,7 +74,7 @@ const auditQuerySchema = z.object({
 });
 
 const usersQuerySchema = z.object({
-  role: z.enum(['user', 'admin']).optional(),
+  role: z.enum(['user', 'student', 'admin']).optional(),
   isActive: z
     .enum(['true', 'false'])
     .transform((value) => value === 'true')

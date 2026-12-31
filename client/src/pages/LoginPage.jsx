@@ -6,7 +6,7 @@ import { Field, ErrorMessage } from '../components/Feedback.jsx';
 const DEMO_ACCOUNTS = [
   { email: 'ada@campus.test', role: 'Student' },
   { email: 'alan@campus.test', role: 'Student' },
-  { email: 'admin@campus.test', role: 'Admin' },
+  { email: 'aaradhyasaxena0606@gmail.com', role: 'Admin' },
 ];
 
 export function LoginPage() {
@@ -25,7 +25,7 @@ export function LoginPage() {
     setError(null);
     try {
       const user = await login(form);
-      const target = location.state?.from ?? (user.role === 'admin' ? '/admin' : '/dashboard');
+      const target = user.role === 'admin' ? '/admin' : (location.state?.from ?? '/dashboard');
       navigate(target, { replace: true });
     } catch (caught) {
       setError(caught);

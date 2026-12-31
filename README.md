@@ -301,20 +301,22 @@ Then open <http://localhost:5173>.
 
 ### Demo accounts
 
-Created by `npm run db:seed`. All data is fictional. Password for every account:
-**`Password123`**
+Created or refreshed by `npm run db:seed`. Password for every seeded account:
+**`Password123`** (development only).
 
 | Email | Role |
 |---|---|
 | `admin@campus.test` | administrator |
+| `aaradhyasaxena0606@gmail.com` | administrator |
 | `ada@campus.test` | student |
 | `alan@campus.test` | student |
 | `grace@campus.test` | student |
 | `linus@campus.test` | student |
 
-The seed also creates 8 reports around a fictional campus location with private
-verification hints, generates 14 candidate matches **using the real matching
-service**, and submits one pending claim so the administrator queue is not empty.
+The seed adds the standard demo reports plus matched calculator, laptop-charger,
+and RVCE ID-lanyard examples with private verification hints. It preserves
+existing user activity and recalculates candidate matches using the real
+matching service.
 
 ## 8. Database migrations and seed data
 

@@ -39,23 +39,30 @@ export function AuthProvider({ children }) {
     loadProfile();
   }, [loadProfile]);
 
+  const establishSession = useCallback(async (token) => {
+    setToken(token);
+    try {
+      const profile = await authApi.me();
+      setUser(profile.data);
+      setStatus('authenticated');
+      return profile.data;
+    } catch (error) {
+      setToken(null);
+      setUser(null);
+      setStatus('anonymous');
+      throw error;
+    }
+  }, []);
+
   const login = useCallback(async (credentials) => {
     const { data } = await authApi.login(credentials);
-    setToken(data.token);
-    const profile = await authApi.me();
-    setUser(profile.data);
-    setStatus('authenticated');
-    return profile.data;
-  }, []);
+    return establishSession(data.token);
+  }, [establishSession]);
 
   const register = useCallback(async (payload) => {
     const { data } = await authApi.register(payload);
-    setToken(data.token);
-    const profile = await authApi.me();
-    setUser(profile.data);
-    setStatus('authenticated');
-    return profile.data;
-  }, []);
+    return establishSession(data.token);
+  }, [establishSession]);
 
   const logout = useCallback(() => {
     setToken(null);

@@ -88,9 +88,19 @@ export function ReportItemPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setSubmitting(true);
     setError(null);
     setImageMessage(null);
+
+    const eventDate = new Date(form.eventTime);
+    if (Number.isNaN(eventDate.getTime())) {
+      setError({
+        message: 'Enter a valid date and time.',
+        fieldErrors: { eventTime: 'Enter a valid date and time.' },
+      });
+      return;
+    }
+
+    setSubmitting(true);
 
     // The API requires latitude and longitude together; omit both when blank.
     const hasCoordinates = form.latitude !== '' && form.longitude !== '';
@@ -102,7 +112,7 @@ export function ReportItemPage() {
       description: form.description.trim(),
       colour: form.colour.trim() || null,
       brand: form.brand.trim() || null,
-      eventTime: new Date(form.eventTime).toISOString(),
+      eventTime: eventDate.toISOString(),
       locationName: form.locationName.trim() || null,
       latitude: hasCoordinates ? Number(form.latitude) : null,
       longitude: hasCoordinates ? Number(form.longitude) : null,

@@ -45,6 +45,8 @@ export function App() {
           <Route path="/items" element={<ItemsPage />} />
           <Route path="/items/:itemId" element={<ItemDetailPage />} />
 
+          <Route path="/report-lost" element={<Navigate to="/report/lost" replace />} />
+          <Route path="/report-found" element={<Navigate to="/report/found" replace />} />
           <Route
             path="/report/:mode"
             element={

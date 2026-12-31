@@ -31,7 +31,7 @@ export function AdminRoute({ children }) {
   if (!isAdmin) {
     return (
       <div className="state state--error" role="alert">
-        <strong>Administrator access required.</strong>
+        <strong>Access denied: Unauthorized (403).</strong>
         <p>Your account does not have permission to view this area.</p>
       </div>
     );

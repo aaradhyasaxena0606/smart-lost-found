@@ -115,7 +115,7 @@ export function ItemDetailPage() {
     try {
       const { data } = await claimsApi.submit(itemId, {
         claimMessage: claimForm.claimMessage,
-        privateEvidence: null,
+        privateEvidence: claimForm.privateEvidence.trim() || null,
       });
       setClaimSubmitted(data);
       setClaimOpen(false);
@@ -452,6 +452,20 @@ export function ItemDetailPage() {
                       rows={5}
                       value={claimForm.claimMessage}
                       onChange={(event) => setClaimForm({ ...claimForm, claimMessage: event.target.value })}
+                    />
+                  </Field>
+                  <Field
+                    id="claim-private-evidence"
+                    label="Private verification detail (optional)"
+                    hint="Share a detail that helps the finder verify ownership. It is not shown in public reports."
+                    error={claimError?.fieldErrors?.privateEvidence}
+                  >
+                    <textarea
+                      id="claim-private-evidence"
+                      maxLength={2000}
+                      rows={3}
+                      value={claimForm.privateEvidence}
+                      onChange={(event) => setClaimForm({ ...claimForm, privateEvidence: event.target.value })}
                     />
                   </Field>
                   <div className="button-row">

@@ -59,6 +59,11 @@ export function setToken(token) {
   } catch {
     /* storage may be unavailable in private mode; the session then lasts one page view */
   }
+  try {
+    sessionStorage.removeItem(TOKEN_KEY);
+  } catch {
+    /* session storage may be unavailable independently of local storage */
+  }
 }
 
 /** Absolute URL for a server-relative asset such as "/uploads/abc.png". */

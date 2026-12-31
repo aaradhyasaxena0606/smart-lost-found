@@ -22,7 +22,7 @@ erDiagram
         VARCHAR  full_name "NOT NULL, 2-120 chars"
         VARCHAR  email UK "NOT NULL, lower-cased, UNIQUE"
         VARCHAR  password_hash "NOT NULL, bcrypt hash"
-        VARCHAR  role "NOT NULL, CHECK in (user, admin)"
+        VARCHAR  role "NOT NULL, CHECK in (user, student, admin)"
         BOOLEAN  is_active "NOT NULL default TRUE"
         TIMESTAMPTZ created_at "NOT NULL default now()"
         TIMESTAMPTZ updated_at "NOT NULL default now(), trigger"

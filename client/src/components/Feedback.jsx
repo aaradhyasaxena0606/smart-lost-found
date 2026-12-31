@@ -16,9 +16,9 @@ export function Loading({ label = 'Loading…' }) {
   );
 }
 
-export function EmptyState({ title, description, action }) {
+export function EmptyState({ title, description, action, className = '' }) {
   return (
-    <div className="state state--empty">
+    <div className={`state state--empty${className ? ` ${className}` : ''}`}>
       <h3>{title}</h3>
       {description ? <p>{description}</p> : null}
       {action}

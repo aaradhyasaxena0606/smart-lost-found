@@ -17,12 +17,11 @@
  *    state those code paths produce — no hand-written fixture that could drift
  *    from the implementation.
  *
- * Idempotency: demo data is only created when the `items` table is empty, so
- * re-running never duplicates it. Categories are upserted. Drop the schema
- * (`npm run db:reset`) to force a fresh seed.
+ * Idempotency: demo accounts are upserted and each demo report is added only
+ * when that reporter does not already have a report with the same title. Existing
+ * user activity is preserved.
  *
- * All names, emails and items below are fictional (spec 6, NFR: no real personal
- * information).
+ * Demo credentials are for local development only.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,10 +36,11 @@ const DEMO_PASSWORD = 'Password123';
 
 const DEMO_USERS = [
   { fullName: 'Amara Okafor', email: 'admin@campus.test', role: 'admin' },
-  { fullName: 'Ada Lovelace', email: 'ada@campus.test', role: 'user' },
-  { fullName: 'Alan Turing', email: 'alan@campus.test', role: 'user' },
-  { fullName: 'Grace Hopper', email: 'grace@campus.test', role: 'user' },
-  { fullName: 'Linus Pauling', email: 'linus@campus.test', role: 'user' },
+  { fullName: 'Aaradhya Saxena', email: 'aaradhyasaxena0606@gmail.com', role: 'admin' },
+  { fullName: 'Ada Lovelace', email: 'ada@campus.test', role: 'student' },
+  { fullName: 'Alan Turing', email: 'alan@campus.test', role: 'student' },
+  { fullName: 'Grace Hopper', email: 'grace@campus.test', role: 'student' },
+  { fullName: 'Linus Pauling', email: 'linus@campus.test', role: 'student' },
 ];
 
 /** Fictional campus: "Example University", coordinates are invented. */
@@ -155,6 +155,84 @@ const DEMO_ITEMS = [
     location: LOCATIONS.auditorium,
     verificationHint: 'Name written inside the front cover and green sticky tabs on two chapters.',
   },
+  {
+    reporter: 'ada@campus.test',
+    category: 'Books & Stationery',
+    reportType: 'lost',
+    title: 'Blue Casio Scientific Calculator',
+    description:
+      'Blue Casio scientific calculator misplaced after class, with a scratched lower-right corner and a faded name label on the back.',
+    colour: 'blue',
+    brand: 'Casio',
+    daysAgo: 1,
+    location: LOCATIONS.engineering,
+    verificationHint: 'The faded name label is partly covered by a small strip of clear tape.',
+  },
+  {
+    reporter: 'alan@campus.test',
+    category: 'Books & Stationery',
+    reportType: 'found',
+    title: 'Blue Casio Scientific Calculator found near the engineering block',
+    description:
+      'Blue Casio scientific calculator found after class near the engineering block, with a scratched lower-right corner.',
+    colour: 'blue',
+    brand: 'Casio',
+    daysAgo: 1,
+    location: LOCATIONS.engineering,
+    verificationHint: 'A faded name label is on the back, partly covered by clear tape.',
+  },
+  {
+    reporter: 'alan@campus.test',
+    category: 'Laptop & Tablet',
+    reportType: 'lost',
+    title: 'Black Laptop Charger',
+    description:
+      'Black 65W laptop charger with a short braided cable, left beside a study desk in the main library.',
+    colour: 'black',
+    brand: 'Dell',
+    daysAgo: 2,
+    location: LOCATIONS.library,
+    verificationHint: 'There is a small white paint mark beside the cable strain relief.',
+  },
+  {
+    reporter: 'ada@campus.test',
+    category: 'Laptop & Tablet',
+    reportType: 'found',
+    title: 'Black laptop charger found in the main library',
+    description:
+      'Black 65W Dell laptop charger with a short braided cable found beside a study desk in the main library.',
+    colour: 'black',
+    brand: 'Dell',
+    daysAgo: 2,
+    location: LOCATIONS.library,
+    verificationHint: 'A small white paint mark is beside the cable strain relief.',
+  },
+  {
+    reporter: 'ada@campus.test',
+    category: 'ID Card & Documents',
+    reportType: 'lost',
+    title: 'RVCE ID Card Lanyard',
+    description:
+      'RVCE student ID card on a blue lanyard, last seen near the north campus cafeteria after lunch.',
+    colour: 'blue',
+    brand: null,
+    daysAgo: 3,
+    location: LOCATIONS.cafeteria,
+    verificationHint: 'The card holder has a small white star sticker on the back.',
+  },
+  {
+    reporter: 'grace@campus.test',
+    category: 'ID Card & Documents',
+    reportType: 'found',
+    title: 'RVCE student ID card and blue lanyard found near the cafeteria',
+    description:
+      'RVCE student ID card attached to a blue lanyard found near the north campus cafeteria after lunch.',
+    colour: 'blue',
+    brand: null,
+    daysAgo: 3,
+    location: LOCATIONS.cafeteria,
+    verificationHint: 'There is a small white star sticker on the back of the card holder.',
+  },
 ];
 
 async function runSqlSeeds() {
@@ -174,7 +252,11 @@ async function seedUsers() {
     const { rows } = await query(
       `INSERT INTO users (full_name, email, password_hash, role)
        VALUES ($1, $2, $3, $4)
-       ON CONFLICT (email) DO UPDATE SET full_name = EXCLUDED.full_name
+       ON CONFLICT (email) DO UPDATE SET
+         full_name = EXCLUDED.full_name,
+         password_hash = EXCLUDED.password_hash,
+         role = EXCLUDED.role,
+         is_active = TRUE
        RETURNING user_id, email, role`,
       [user.fullName, user.email, passwordHash, user.role]
     );
@@ -185,22 +267,29 @@ async function seedUsers() {
 }
 
 async function seedItems(users) {
-  const { rows: countRows } = await query('SELECT COUNT(*)::int AS total FROM items');
-  if (countRows[0].total > 0) {
-    console.log(`  [skip] ${countRows[0].total} reports already exist; demo reports were not created.`);
-    return [];
-  }
-
   const categories = await query('SELECT category_id, name FROM categories');
   const categoryByName = new Map(categories.rows.map((row) => [row.name, row.category_id]));
 
   const createdIds = [];
+  let existingCount = 0;
   await withTransaction(async (client) => {
     for (const item of DEMO_ITEMS) {
       const categoryId = categoryByName.get(item.category);
       if (!categoryId) throw new Error(`Seed category missing: ${item.category}`);
       const reporter = users.get(item.reporter);
       if (!reporter) throw new Error(`Seed user missing: ${item.reporter}`);
+
+      const existing = await client.query(
+        `SELECT item_id FROM items
+          WHERE reporter_id = $1 AND report_type = $2 AND title = $3 AND deleted_at IS NULL
+          ORDER BY item_id LIMIT 1`,
+        [reporter.user_id, item.reportType, item.title]
+      );
+      if (existing.rows.length > 0) {
+        createdIds.push(existing.rows[0].item_id);
+        existingCount += 1;
+        continue;
+      }
 
       const { rows } = await client.query(
         `INSERT INTO items
@@ -233,7 +322,8 @@ async function seedItems(users) {
     }
   });
 
-  console.log(`  [items] created ${createdIds.length} demo reports with locations and private hints.`);
+  const createdCount = createdIds.length - existingCount;
+  console.log(`  [items] added ${createdCount} demo reports; reused ${existingCount} existing demo reports.`);
   return createdIds;
 }
 
@@ -274,7 +364,7 @@ async function seedClaim(users) {
           'This is my phone. The screen protector is cracked in the top-left corner and there is a cat sticker on the back case.',
         privateEvidence: 'IMEI ends 4471; demo evidence text only.',
       },
-      { userId: ada.user_id, role: 'user' }
+      { userId: ada.user_id, role: ada.role }
     );
     console.log(`  [claims] demo pending claim #${claim.claimId} submitted (no decisions applied).`);
   } catch (error) {

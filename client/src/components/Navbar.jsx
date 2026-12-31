@@ -61,6 +61,7 @@ export function Navbar() {
   const navigate = useNavigate();
   const [unread, setUnread] = useState(0);
   const [pendingReviews, setPendingReviews] = useState(0);
+  const shortName = user?.fullName?.trim().split(/\s+/)[0] || 'Account';
 
   useEffect(() => {
     // Administrators do not receive workflow notifications and own no reports, so
@@ -97,7 +98,7 @@ export function Navbar() {
 
   const handleLogout = () => {
     logout();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   const linkClass = ({ isActive }) => (isActive ? 'nav__link nav__link--active' : 'nav__link');
@@ -174,7 +175,7 @@ export function Navbar() {
                 <span className="nav__avatar" aria-hidden="true">
                   {getInitials(user?.fullName)}
                 </span>
-                <span className="nav__username">{user?.fullName}</span>
+                <span className="nav__username">{shortName}</span>
                 {isAdmin ? <span className="nav__role-tag">admin</span> : null}
               </Link>
 
@@ -184,7 +185,7 @@ export function Navbar() {
             </>
           ) : (
             <>
-              <Link className="button button--secondary button--small" to="/login">
+              <Link className="button button--small" to="/login">
                 Sign in
               </Link>
               <Link className="button button--small" to="/register">

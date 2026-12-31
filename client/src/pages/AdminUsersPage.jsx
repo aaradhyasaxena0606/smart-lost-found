@@ -42,6 +42,7 @@ export function AdminUsersPage() {
             }}
           >
             <option value="">All roles</option>
+            <option value="student">Student</option>
             <option value="user">Student / user</option>
             <option value="admin">Administrator</option>
           </select>
